@@ -1,24 +1,36 @@
 # Industrial Predictive Maintenance (AI4I 2020)
 
-End-to-end machine learning pipeline for predicting industrial machine failures using the **UCI AI4I 2020 Predictive Maintenance Dataset** — complete with leak-free preprocessing, domain-informed physics feature engineering, cross-validated model & threshold tuning, full evaluation diagnostics, a **FastAPI** inference service, and a **Streamlit** dashboard.
+An end-to-end machine learning system that predicts industrial machine failures in advance from live sensor telemetry — built with leak-free validation, physics-based feature engineering, a **FastAPI** inference service, and a pure-black **Streamlit** monitoring dashboard.
 
 ---
 
-## Project Overview
+## Problem Statement
+
+Unplanned equipment downtime in manufacturing is expensive, disruptive, and unsafe. Detecting impending machine failure from raw sensor telemetry is challenging for three reasons:
+
+1. **Severe Class Imbalance:** Only **`3.39%`** of operating cycles result in failure (`339` failures vs. `9,661` normal runs in AI4I 2020 — a **`28.5:1`** ratio). Standard classifiers optimized for accuracy miss critical failures or flood operators with false alarms.
+2. **Nonlinear Physical Failure Modes:** Machine breakdowns arise from combined physical stress — insufficient heat dissipation, out-of-range mechanical power, and excessive tool-wear strain — which raw linear models struggle to separate (`LogisticRegression` baseline PR-AUC: **`0.3818`**).
+3. **Data Leakage & Deployment Gaps:** Industrial datasets often include post-failure diagnostic flags (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`) and identifiers (`UDI`, `Product ID`) that leak the target if left in training, and models left inside notebooks cannot be used by operators in real time.
+
+## Solution
+
+This project solves all three challenges with a production-structured predictive maintenance pipeline:
+
+- **Leak-Free Training Pipeline ([train.py](train.py), [features.py](features.py)):** Drops all IDs and failure-mode flags, splits **80/20 stratified** (`random_state=42`) *before* any preprocessing, and optimizes for **PR-AUC (`average_precision`)** instead of accuracy.
+- **Physics Feature Engineering:** Embeds three domain-informed features directly inside the scikit-learn `Pipeline` (`temp_diff`, `power_W`, `wear_x_torque`), which together account for **`38.0%`** of total Random Forest importance and drove a **`+0.0537` PR-AUC gain** (`0.8085` → **`0.8622`**) while cutting false alarms by **`92%`** (`51` → **`4`** false positives at equal recall).
+- **CV-Driven Model & Threshold Selection:** Uses 5-fold `StratifiedKFold` CV (`0.8877 ± 0.0258` for `RandomForest (n=200, balanced)`) and tunes the decision threshold (`0.55` max-F1 default, `0.57` for higher precision) strictly on out-of-fold training probabilities.
+- **Decoupled Real-Time Serving ([api/main.py](api/main.py), [ui/app.py](ui/app.py)):** Serves predictions via a validated **FastAPI** backend (`/health`, `/metadata`, `/predict`) and surfaces both full diagnostic curves and live failure-risk telemetry (with an adjustable threshold slider, preset risk scenarios, radial gauge, and physics stress bars) in a sleek **Streamlit** UI.
+
+---
+
+## Key Dataset Facts
 
 - **Dataset:** UCI AI4I 2020 (`data/ai4i2020.csv`) — `10,000` rows, `14` columns, `0` missing values, `0` duplicates, loaded with `encoding="utf-8-sig"` to strip the UTF-8 BOM.
-- **Class Imbalance:** `9,661` normal (`96.61%`) vs. `339` failure (`3.39%`) — a **`28.5:1`** imbalance ratio (`28.4:1` on the held-out test set: `1,932` neg / `68` pos). Because raw accuracy is misleading here, **PR-AUC (`average_precision`)** is the primary metric.
-- **Leak-Free Setup:**
-  - Dropped identifiers (`UDI`, `Product ID`) and failure-mode leakage flags (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`) before training.
-  - Performed a stratified **80/20 train/test split** (`random_state=42`) *before* any preprocessing, imputation, scaling, or encoding.
-  - Kept feature engineering inside the scikit-learn `Pipeline` via `FunctionTransformer(add_physics_features, validate=False)` from [features.py](features.py).
-  - Tuned decision thresholds strictly on **5-fold out-of-fold training probabilities**, leaving `X_test` untouched for final evaluation.
-- **Physics Feature Engineering:**
-  - `temp_diff` = `Process temperature [K] - Air temperature [K]`
-  - `power_W` = `Torque [Nm] * Rotational speed [rpm] * (2π / 60)`
-  - `wear_x_torque` = `Tool wear [min] * Torque [Nm]`
-
-These 3 derived features account for **`38.0%`** of total Random Forest Gini importance (`power_W`: `0.1880`, `wear_x_torque`: `0.1090`, `temp_diff`: `0.0833`).
+- **Imbalance:** `9,661` normal (`96.61%`) vs. `339` failure (`3.39%`) overall (`1,932` neg / `68` pos, **`28.4:1`** on the held-out test set).
+- **Engineered Features:**
+  - `temp_diff` = `Process temperature [K] - Air temperature [K]` (`0.0833` importance)
+  - `power_W` = `Torque [Nm] * Rotational speed [rpm] * (2π / 60)` (`0.1880` importance)
+  - `wear_x_torque` = `Tool wear [min] * Torque [Nm]` (`0.1090` importance)
 
 ---
 
