@@ -1,0 +1,352 @@
+{
+  "model_name": "RandomForest (n=200, balanced)",
+  "test_rows": 2000,
+  "test_positives": 68,
+  "test_negatives": 1932,
+  "test_positive_rate": 0.034,
+  "imbalance_ratio": 28.41,
+  "pr_auc": 0.862152,
+  "roc_auc": 0.970093,
+  "metrics_by_threshold": {
+    "0.50": {
+      "threshold": 0.5,
+      "pr_auc": 0.862152,
+      "roc_auc": 0.970093,
+      "precision": 0.933333,
+      "recall": 0.823529,
+      "specificity": 0.99793,
+      "f1": 0.875,
+      "tn": 1928,
+      "fp": 4,
+      "fn": 12,
+      "tp": 56
+    },
+    "0.55": {
+      "threshold": 0.55,
+      "pr_auc": 0.862152,
+      "roc_auc": 0.970093,
+      "precision": 0.932203,
+      "recall": 0.808824,
+      "specificity": 0.99793,
+      "f1": 0.866142,
+      "tn": 1928,
+      "fp": 4,
+      "fn": 13,
+      "tp": 55
+    },
+    "0.57": {
+      "threshold": 0.57,
+      "pr_auc": 0.862152,
+      "roc_auc": 0.970093,
+      "precision": 0.964286,
+      "recall": 0.794118,
+      "specificity": 0.998965,
+      "f1": 0.870968,
+      "tn": 1930,
+      "fp": 2,
+      "fn": 14,
+      "tp": 54
+    }
+  },
+  "feature_importances": [
+    {
+      "feature": "Rotational speed [rpm]",
+      "importance": 0.207433
+    },
+    {
+      "feature": "power_W",
+      "importance": 0.18799
+    },
+    {
+      "feature": "Torque [Nm]",
+      "importance": 0.179037
+    },
+    {
+      "feature": "Tool wear [min]",
+      "importance": 0.145734
+    },
+    {
+      "feature": "wear_x_torque",
+      "importance": 0.108986
+    },
+    {
+      "feature": "temp_diff",
+      "importance": 0.083349
+    },
+    {
+      "feature": "Air temperature [K]",
+      "importance": 0.048804
+    },
+    {
+      "feature": "Process temperature [K]",
+      "importance": 0.028425
+    },
+    {
+      "feature": "Type_M",
+      "importance": 0.004684
+    },
+    {
+      "feature": "Type_L",
+      "importance": 0.003695
+    },
+    {
+      "feature": "Type_H",
+      "importance": 0.001864
+    }
+  ],
+  "false_negatives_at_0_55": {
+    "threshold": 0.55,
+    "total_fn": 13,
+    "total_actual_positives": 68,
+    "failure_mode_counts": {
+      "TWF": 9,
+      "HDF": 2,
+      "PWF": 0,
+      "OSF": 0,
+      "RNF": 0
+    },
+    "no_mode_flag_count": 2,
+    "multiple_modes_count": 0,
+    "rows": [
+      {
+        "UDI": 4308,
+        "Product ID": "L51487",
+        "Type": "L",
+        "failure_probability": 0.5,
+        "active_modes": [
+          "HDF"
+        ],
+        "air_temp_k": 301.4,
+        "process_temp_k": 309.9,
+        "temp_diff": 8.5,
+        "rotational_speed_rpm": 1259,
+        "torque_nm": 63.9,
+        "tool_wear_min": 20,
+        "power_W": 8424.7,
+        "wear_x_torque": 1278.0
+      },
+      {
+        "UDI": 2865,
+        "Product ID": "H32278",
+        "Type": "H",
+        "failure_probability": 0.42,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 300.6,
+        "process_temp_k": 309.4,
+        "temp_diff": 8.8,
+        "rotational_speed_rpm": 1380,
+        "torque_nm": 47.6,
+        "tool_wear_min": 246,
+        "power_W": 6878.8,
+        "wear_x_torque": 11709.6
+      },
+      {
+        "UDI": 3696,
+        "Product ID": "L50875",
+        "Type": "L",
+        "failure_probability": 0.36,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 302.2,
+        "process_temp_k": 311.3,
+        "temp_diff": 9.1,
+        "rotational_speed_rpm": 1530,
+        "torque_nm": 37.3,
+        "tool_wear_min": 207,
+        "power_W": 5976.3,
+        "wear_x_torque": 7721.1
+      },
+      {
+        "UDI": 4779,
+        "Product ID": "H34192",
+        "Type": "H",
+        "failure_probability": 0.325,
+        "active_modes": [
+          "HDF"
+        ],
+        "air_temp_k": 303.6,
+        "process_temp_k": 312.2,
+        "temp_diff": 8.6,
+        "rotational_speed_rpm": 1371,
+        "torque_nm": 54.6,
+        "tool_wear_min": 112,
+        "power_W": 7839.0,
+        "wear_x_torque": 6115.2
+      },
+      {
+        "UDI": 4035,
+        "Product ID": "L51214",
+        "Type": "L",
+        "failure_probability": 0.19,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 302.0,
+        "process_temp_k": 310.8,
+        "temp_diff": 8.8,
+        "rotational_speed_rpm": 1615,
+        "torque_nm": 29.0,
+        "tool_wear_min": 235,
+        "power_W": 4904.5,
+        "wear_x_torque": 6815.0
+      },
+      {
+        "UDI": 7088,
+        "Product ID": "L54267",
+        "Type": "L",
+        "failure_probability": 0.16,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 300.6,
+        "process_temp_k": 310.3,
+        "temp_diff": 9.7,
+        "rotational_speed_rpm": 1648,
+        "torque_nm": 30.5,
+        "tool_wear_min": 217,
+        "power_W": 5263.6,
+        "wear_x_torque": 6618.5
+      },
+      {
+        "UDI": 7850,
+        "Product ID": "M22709",
+        "Type": "M",
+        "failure_probability": 0.125,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 300.3,
+        "process_temp_k": 311.7,
+        "temp_diff": 11.4,
+        "rotational_speed_rpm": 1374,
+        "torque_nm": 47.9,
+        "tool_wear_min": 222,
+        "power_W": 6892.1,
+        "wear_x_torque": 10633.8
+      },
+      {
+        "UDI": 9016,
+        "Product ID": "L56195",
+        "Type": "L",
+        "failure_probability": 0.075,
+        "active_modes": [
+          "None"
+        ],
+        "air_temp_k": 297.2,
+        "process_temp_k": 308.1,
+        "temp_diff": 10.9,
+        "rotational_speed_rpm": 1431,
+        "torque_nm": 49.7,
+        "tool_wear_min": 210,
+        "power_W": 7447.7,
+        "wear_x_torque": 10437.0
+      },
+      {
+        "UDI": 2942,
+        "Product ID": "M17801",
+        "Type": "M",
+        "failure_probability": 0.055,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 300.7,
+        "process_temp_k": 309.6,
+        "temp_diff": 8.9,
+        "rotational_speed_rpm": 1996,
+        "torque_nm": 19.8,
+        "tool_wear_min": 203,
+        "power_W": 4138.6,
+        "wear_x_torque": 4019.4
+      },
+      {
+        "UDI": 2672,
+        "Product ID": "M17531",
+        "Type": "M",
+        "failure_probability": 0.045,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 299.7,
+        "process_temp_k": 309.3,
+        "temp_diff": 9.6,
+        "rotational_speed_rpm": 1399,
+        "torque_nm": 41.9,
+        "tool_wear_min": 221,
+        "power_W": 6138.5,
+        "wear_x_torque": 9259.9
+      },
+      {
+        "UDI": 1997,
+        "Product ID": "M16856",
+        "Type": "M",
+        "failure_probability": 0.005,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 298.4,
+        "process_temp_k": 308.0,
+        "temp_diff": 9.6,
+        "rotational_speed_rpm": 1416,
+        "torque_nm": 38.2,
+        "tool_wear_min": 198,
+        "power_W": 5664.4,
+        "wear_x_torque": 7563.6
+      },
+      {
+        "UDI": 9175,
+        "Product ID": "L56354",
+        "Type": "L",
+        "failure_probability": 0.0,
+        "active_modes": [
+          "TWF"
+        ],
+        "air_temp_k": 297.8,
+        "process_temp_k": 308.9,
+        "temp_diff": 11.1,
+        "rotational_speed_rpm": 1871,
+        "torque_nm": 25.6,
+        "tool_wear_min": 200,
+        "power_W": 5015.8,
+        "wear_x_torque": 5120.0
+      },
+      {
+        "UDI": 8507,
+        "Product ID": "L55686",
+        "Type": "L",
+        "failure_probability": 0.0,
+        "active_modes": [
+          "None"
+        ],
+        "air_temp_k": 298.4,
+        "process_temp_k": 309.6,
+        "temp_diff": 11.2,
+        "rotational_speed_rpm": 1710,
+        "torque_nm": 27.3,
+        "tool_wear_min": 163,
+        "power_W": 4888.6,
+        "wear_x_torque": 4449.9
+      }
+    ]
+  },
+  "plots": [
+    "models/plots/pr_curve.png",
+    "models/plots/roc_curve.png",
+    "models/plots/threshold_tuning.png",
+    "models/plots/confusion_matrices.png",
+    "models/plots/feature_importance.png",
+    "models/plots/calibration_curve.png"
+  ],
+  "dropped_columns_during_training": [
+    "UDI",
+    "Product ID",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "created_at_utc": "2026-12-28T15:24:54.928442+00:00"
+}

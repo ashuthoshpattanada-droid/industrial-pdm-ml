@@ -1,0 +1,485 @@
+{
+  "phase": 2,
+  "winner": "RandomForest (n=200, balanced)",
+  "winner_family": "RandomForestClassifier",
+  "winner_params": {
+    "n_estimators": 200,
+    "class_weight": "balanced",
+    "n_jobs": -1,
+    "random_state": 42
+  },
+  "selection_metric": "cv_average_precision",
+  "default_threshold": 0.55,
+  "candidate_thresholds": {
+    "max_f1": {
+      "threshold": 0.55,
+      "oof_precision": 0.932489,
+      "oof_recall": 0.815498,
+      "oof_f1": 0.870079
+    },
+    "max_precision_recall_gte_80": {
+      "recall_floor": 0.8,
+      "threshold": 0.57,
+      "oof_precision": 0.947598,
+      "oof_recall": 0.800738,
+      "oof_f1": 0.868
+    }
+  },
+  "target_column": "Machine failure",
+  "dropped_columns": [
+    "UDI",
+    "Product ID",
+    "TWF",
+    "HDF",
+    "PWF",
+    "OSF",
+    "RNF"
+  ],
+  "features": {
+    "raw": [
+      "Type",
+      "Air temperature [K]",
+      "Process temperature [K]",
+      "Rotational speed [rpm]",
+      "Torque [Nm]",
+      "Tool wear [min]"
+    ],
+    "raw_numeric": [
+      "Air temperature [K]",
+      "Process temperature [K]",
+      "Rotational speed [rpm]",
+      "Torque [Nm]",
+      "Tool wear [min]"
+    ],
+    "raw_categorical": [
+      "Type"
+    ],
+    "derived_numeric": [
+      "temp_diff",
+      "power_W",
+      "wear_x_torque"
+    ],
+    "all_numeric": [
+      "Air temperature [K]",
+      "Process temperature [K]",
+      "Rotational speed [rpm]",
+      "Torque [Nm]",
+      "Tool wear [min]",
+      "temp_diff",
+      "power_W",
+      "wear_x_torque"
+    ],
+    "all_categorical": [
+      "Type"
+    ]
+  },
+  "split": {
+    "test_size": 0.2,
+    "stratified": true,
+    "random_state": 42,
+    "train_rows": 8000,
+    "test_rows": 2000,
+    "train_positive_count": 271,
+    "train_negative_count": 7729,
+    "test_positive_count": 68,
+    "test_negative_count": 1932,
+    "test_positive_rate": 0.034,
+    "scale_pos_weight": 28.520295
+  },
+  "cv": {
+    "strategy": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+    "scoring": "average_precision",
+    "winner_mean_pr_auc": 0.887657,
+    "winner_std_pr_auc": 0.02581,
+    "winner_fold_scores": [
+      0.928696,
+      0.854536,
+      0.866676,
+      0.897655,
+      0.890724
+    ],
+    "winner_oof_pr_auc": 0.887221,
+    "all_configs": [
+      {
+        "name": "RandomForest (n=200, balanced)",
+        "family": "RandomForestClassifier",
+        "params": {
+          "n_estimators": 200,
+          "class_weight": "balanced",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.887657,
+        "std_pr_auc": 0.02581,
+        "fold_scores": [
+          0.928696,
+          0.854536,
+          0.866676,
+          0.897655,
+          0.890724
+        ]
+      },
+      {
+        "name": "XGB (d=7, lr=0.05, n=200)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 7,
+          "learning_rate": 0.05,
+          "n_estimators": 200,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.870877,
+        "std_pr_auc": 0.026436,
+        "fold_scores": [
+          0.911981,
+          0.828836,
+          0.876021,
+          0.869786,
+          0.867759
+        ]
+      },
+      {
+        "name": "XGB (d=7, lr=0.03, n=400)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 7,
+          "learning_rate": 0.03,
+          "n_estimators": 400,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.870583,
+        "std_pr_auc": 0.025281,
+        "fold_scores": [
+          0.912656,
+          0.8331,
+          0.872053,
+          0.867588,
+          0.867519
+        ]
+      },
+      {
+        "name": "XGB (d=5, lr=0.03, n=200)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 5,
+          "learning_rate": 0.03,
+          "n_estimators": 200,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.870042,
+        "std_pr_auc": 0.028718,
+        "fold_scores": [
+          0.921027,
+          0.832474,
+          0.862421,
+          0.862792,
+          0.871497
+        ]
+      },
+      {
+        "name": "XGB (d=7, lr=0.03, n=200)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 7,
+          "learning_rate": 0.03,
+          "n_estimators": 200,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.868772,
+        "std_pr_auc": 0.02816,
+        "fold_scores": [
+          0.917446,
+          0.830152,
+          0.871973,
+          0.860369,
+          0.863919
+        ]
+      },
+      {
+        "name": "XGB (d=7, lr=0.05, n=400)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 7,
+          "learning_rate": 0.05,
+          "n_estimators": 400,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.867085,
+        "std_pr_auc": 0.025532,
+        "fold_scores": [
+          0.910998,
+          0.831829,
+          0.864656,
+          0.858376,
+          0.869569
+        ]
+      },
+      {
+        "name": "XGB (d=5, lr=0.03, n=400)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 5,
+          "learning_rate": 0.03,
+          "n_estimators": 400,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.866442,
+        "std_pr_auc": 0.027348,
+        "fold_scores": [
+          0.910018,
+          0.826161,
+          0.864128,
+          0.855648,
+          0.876257
+        ]
+      },
+      {
+        "name": "XGB (d=5, lr=0.05, n=200)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 5,
+          "learning_rate": 0.05,
+          "n_estimators": 200,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.865462,
+        "std_pr_auc": 0.030649,
+        "fold_scores": [
+          0.915698,
+          0.821829,
+          0.864575,
+          0.85137,
+          0.873837
+        ]
+      },
+      {
+        "name": "XGB (d=5, lr=0.05, n=400)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 5,
+          "learning_rate": 0.05,
+          "n_estimators": 400,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.861327,
+        "std_pr_auc": 0.032843,
+        "fold_scores": [
+          0.912374,
+          0.812024,
+          0.860249,
+          0.847663,
+          0.874323
+        ]
+      },
+      {
+        "name": "XGB (d=3, lr=0.05, n=200)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 3,
+          "learning_rate": 0.05,
+          "n_estimators": 200,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.854616,
+        "std_pr_auc": 0.017777,
+        "fold_scores": [
+          0.879171,
+          0.83221,
+          0.842747,
+          0.847499,
+          0.871455
+        ]
+      },
+      {
+        "name": "XGB (d=3, lr=0.05, n=400)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 3,
+          "learning_rate": 0.05,
+          "n_estimators": 400,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.853809,
+        "std_pr_auc": 0.032663,
+        "fold_scores": [
+          0.901875,
+          0.805823,
+          0.840802,
+          0.844964,
+          0.875582
+        ]
+      },
+      {
+        "name": "XGB (d=3, lr=0.03, n=200)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 3,
+          "learning_rate": 0.03,
+          "n_estimators": 200,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.851223,
+        "std_pr_auc": 0.016902,
+        "fold_scores": [
+          0.859673,
+          0.847945,
+          0.82478,
+          0.847354,
+          0.876364
+        ]
+      },
+      {
+        "name": "XGB (d=3, lr=0.03, n=400)",
+        "family": "XGBClassifier",
+        "params": {
+          "max_depth": 3,
+          "learning_rate": 0.03,
+          "n_estimators": 400,
+          "scale_pos_weight": 28.520295,
+          "eval_metric": "aucpr",
+          "n_jobs": -1,
+          "random_state": 42
+        },
+        "mean_pr_auc": 0.849459,
+        "std_pr_auc": 0.022282,
+        "fold_scores": [
+          0.878259,
+          0.817996,
+          0.83919,
+          0.840529,
+          0.871319
+        ]
+      }
+    ]
+  },
+  "test_metrics": {
+    "pr_auc": 0.862152,
+    "at_0_50": {
+      "threshold": 0.5,
+      "pr_auc": 0.862152,
+      "recall": 0.823529,
+      "precision": 0.933333,
+      "f1": 0.875,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            1928,
+            4
+          ],
+          [
+            12,
+            56
+          ]
+        ],
+        "tn": 1928,
+        "fp": 4,
+        "fn": 12,
+        "tp": 56
+      }
+    },
+    "at_max_f1_threshold": {
+      "threshold": 0.55,
+      "pr_auc": 0.862152,
+      "recall": 0.808824,
+      "precision": 0.932203,
+      "f1": 0.866142,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            1928,
+            4
+          ],
+          [
+            13,
+            55
+          ]
+        ],
+        "tn": 1928,
+        "fp": 4,
+        "fn": 13,
+        "tp": 55
+      }
+    },
+    "at_recall_gte_80_threshold": {
+      "threshold": 0.57,
+      "pr_auc": 0.862152,
+      "recall": 0.794118,
+      "precision": 0.964286,
+      "f1": 0.870968,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            1930,
+            2
+          ],
+          [
+            14,
+            54
+          ]
+        ],
+        "tn": 1930,
+        "fp": 2,
+        "fn": 14,
+        "tp": 54
+      }
+    }
+  },
+  "phase1_baseline": {
+    "model": "XGBClassifier (Phase 1 baseline)",
+    "threshold": 0.5,
+    "pr_auc": 0.808501,
+    "recall": 0.823529,
+    "precision": 0.523364,
+    "f1": 0.64,
+    "confusion_matrix": {
+      "matrix": [
+        [
+          1881,
+          51
+        ],
+        [
+          12,
+          56
+        ]
+      ],
+      "tn": 1881,
+      "fp": 51,
+      "fn": 12,
+      "tp": 56
+    }
+  },
+  "created_at_utc": "2026-12-28T12:20:16.533060+00:00"
+}

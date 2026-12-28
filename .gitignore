@@ -1,0 +1,14 @@
+# Virtual environment
+.venv/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+
+# Environment & OS files
+.env
+.DS_Store
+
+# Ensure generated evaluation plots stay tracked
+!models/*.png
+!models/plots/*.png
