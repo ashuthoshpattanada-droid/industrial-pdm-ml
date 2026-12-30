@@ -124,18 +124,87 @@ industrial-pdm-ml/
 │   └── pr_curves_v2.png           # Phase 2 PR curve with threshold markers
 ├── ui/
 │   └── app.py                     # Streamlit prediction & diagnostics dashboard
+├── .dockerignore                  # Excludes .venv, data, training scripts from build context
+├── .gitignore
 ├── DATA_SUMMARY.md                # Clean markdown reference tables for ai4i2020.csv
+├── Dockerfile.api                 # Slim FastAPI inference image (python:3.12-slim, non-root)
+├── Dockerfile.ui                  # Slim Streamlit dashboard image (python:3.11-slim, non-root)
+├── docker-compose.yml             # Orchestrates pdm-api + pdm-ui over private bridge network
 ├── evaluate.py                    # Generates models/plots/* and evaluation_summary.json
 ├── explore.py                     # Terminal EDA script for CSV data in data/
 ├── features.py                    # Shared add_physics_features() transformer & schemas
+├── requirements.api.txt           # Pinned API & ML serving dependencies
+├── requirements.ui.txt            # Pinned lightweight UI dependencies
 ├── train.py                       # Phase 2 CV training, threshold tuning & artifact export
-├── .gitignore
 └── README.md
 ```
 
 ---
 
-## Running Locally
+## Docker Architecture
+
+The application is split into **two isolated, single-responsibility containers** orchestrated by Docker Compose — the UI never loads the ML model or its dependencies.
+
+```mermaid
+flowchart LR
+    User([Browser / Client]) -->|":8501"| UI["pdm-ui<br/>(Streamlit · python:3.11-slim)<br/>non-root appuser"]
+    User -->|":8000"| API["pdm-api<br/>(FastAPI · python:3.12-slim)<br/>non-root appuser"]
+    UI -->|"POST /predict · GET /health, /metadata<br/>API_URL=http://api:8000"| API
+    API -.->|"loads at startup"| Model["models/best_pipeline.joblib<br/>models/metadata.json"]
+    UI -.->|"reads static assets"| Assets["models/evaluation_summary.json<br/>models/plots/*.png"]
+```
+
+### Design Highlights
+
+- **Split images (strict decoupling):** `pdm-api` carries only inference dependencies (`fastapi`, `scikit-learn`, `xgboost`, `joblib`). `pdm-ui` carries only dashboard dependencies (`streamlit`, `plotly`, `requests`, `pandas`).
+- **CI/CD layer caching:** Both Dockerfiles copy and install `requirements.*.txt` *before* copying source code or model files, so code edits rebuild in seconds using cached dependency layers.
+- **Security & health:** Both containers run as non-root `appuser`, use `PYTHONDONTWRITEBYTECODE=1` / `PYTHONUNBUFFERED=1`, include Python `urllib` `HEALTHCHECK` probes (no `curl` installed), and restart with `restart: unless-stopped`.
+- **Pinned reproducibility:** All dependencies in [requirements.api.txt](requirements.api.txt) and [requirements.ui.txt](requirements.ui.txt) are strictly pinned to the exact versions tested in the containers.
+
+### Image Size Optimization
+
+| Metric | Before | After | Reduction / Note |
+| :--- | :---: | :---: | :--- |
+| **`pdm-api` (unpacked)** | `1.90 GB` *(python:3.11-slim)* | **`1.33 GB`** *(python:3.12-slim)* | **`−570 MB` (`−30%`)** — also fixed `scikit-learn==1.10.0` compatibility |
+| **`pdm-api` (compressed)** | `642 MB` | **`439 MB`** | **`−203 MB` (`−32%`)** faster CI/CD pull & push |
+| **`pdm-ui` (unpacked / compressed)** | Bundled w/ ML stack (`1.33 GB`) | **`942 MB` / `208 MB`** | **`−231 MB` (`−53%` compressed)** vs. API image — no ML libs or model |
+| **Build context (`.dockerignore`)** | **`1.2 GB`** *(`.venv/` + repo)* | **`6.24 MB` (API) / `761 KB` (UI)** | **`>99%` smaller** build context sent to Docker daemon |
+
+> **Why `python:3.12-slim` for `pdm-api`?** The trained pipeline (`models/best_pipeline.joblib`) was serialized with `scikit-learn==1.10.0` and `numpy==2.6.0` (which require Python `>=3.12`). Under `python:3.11-slim`, pip downgraded to `scikit-learn 1.9.1` and failed to unpickle `Tree.__cinit__()`. Moving `Dockerfile.api` to `python:3.12-slim` fixed startup cleanly **and** shrank the API image by `30%`.
+
+---
+
+## Running with Docker (Recommended)
+
+Build and start both containers in one command:
+
+```bash
+docker compose up --build -d
+```
+
+- **Streamlit Dashboard:** http://localhost:8501
+- **FastAPI Docs (Swagger):** http://localhost:8000/docs
+- **Health Check:** http://localhost:8000/health
+
+Useful Docker Compose commands:
+
+```bash
+# Check container health & ports
+docker compose ps
+
+# Inspect image sizes
+docker images | grep industrial-pdm-ml
+
+# Stream live logs
+docker compose logs -f
+
+# Stop and remove containers
+docker compose down
+```
+
+---
+
+## Running Locally (Without Docker)
 
 Start the **FastAPI** backend and **Streamlit** dashboard in two terminals (using `.venv`):
 

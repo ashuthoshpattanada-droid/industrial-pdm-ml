@@ -1,0 +1,11 @@
+.venv/
+.git/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+data/
+README.md
+train.py
+evaluate.py
+models/pr_curves*.png

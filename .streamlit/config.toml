@@ -1,7 +1,27 @@
+[client]
+toolbarMode = "minimal"
+
 [theme]
 base = "dark"
 backgroundColor = "#000000"
 secondaryBackgroundColor = "#0B0B0F"
 textColor = "#F3F4F6"
 primaryColor = "#38BDF8"
-font = "sans serif"
+linkColor = "#00E5FF"
+borderColor = "#1E2028"
+dataframeBorderColor = "#1E2028"
+showWidgetBorder = true
+baseRadius = "12px"
+buttonRadius = "999px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap, sans-serif"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap, sans-serif"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap, monospace"
+headingFontWeights = [800, 700, 600, 600, 600, 600]
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 700
+chartCategoricalColors = ["#00E5FF", "#A78BFA", "#F59E0B", "#10B981", "#FB7185", "#38BDF8", "#FBBF24", "#2DD4BF", "#F43F5E", "#8B949E"]
+
+[theme.sidebar]
+backgroundColor = "#050608"
+secondaryBackgroundColor = "#0B0B0F"
+borderColor = "#1E2028"
