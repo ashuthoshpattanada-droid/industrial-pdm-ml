@@ -86,6 +86,41 @@ docker compose down
 
 ---
 
+## CI/CD Pipeline Architecture
+
+Every push and pull request to `main` runs an automated two-stage GitHub Actions workflow ([.github/workflows/ci.yml](.github/workflows/ci.yml)) with least-privilege permissions (`contents: read`).
+
+```mermaid
+flowchart LR
+    Trigger(["Push / PR to main"]) --> J1["Job 1: lint-and-test<br/>Python 3.12 · pip cache"]
+    J1 --> L["ruff check<br/>api/ ui/ features.py tests/"]
+    L --> T["pytest -v<br/>features + FastAPI tests"]
+    T -->|"passes"| J2["Job 2: docker-smoke-test<br/>Buildx + GHA layer cache"]
+    J2 --> BA["Build Dockerfile.api<br/>(scope=api)"]
+    J2 --> BU["Build Dockerfile.ui<br/>(scope=ui)"]
+    BA & BU --> UP["docker compose up -d --no-build"]
+    UP --> HC["Poll /health (:8000) &<br/>/_stcore/health (:8501)"]
+    HC --> DN["if: always()<br/>docker compose down"]
+```
+
+### What Each Stage Checks
+
+1. **`lint-and-test` (Fast Feedback — Python 3.12)**
+   - Installs pinned [requirements.api.txt](requirements.api.txt) with pip caching plus `ruff`, `pytest`, and `httpx`.
+   - Runs `ruff check api/ ui/ features.py tests/` to catch syntax, import, and style bugs before building images.
+   - Runs `pytest -v` on [tests/test_api.py](tests/test_api.py) to verify:
+     - `add_physics_features()` creates `temp_diff`, `power_W`, and `wear_x_torque` without mutating the input DataFrame.
+     - `GET /health` returns HTTP `200` with model metadata.
+     - `POST /predict` returns HTTP `200` with a valid probability in `[0, 1]` and prediction label.
+     - `POST /predict` rejects invalid product `type` (`"X"`) with HTTP `422`.
+2. **`docker-smoke-test` (Container Verification — gated by Job 1)**
+   - Uses Docker Buildx with GitHub Actions layer caching (`cache-from: type=gha`, `cache-to: type=gha,mode=max`) scoped separately for `api` and `ui` (`load: true`, `push: false`).
+   - Boots the full multi-container stack with `docker compose up -d --no-build` so it tests the exact images built by Buildx.
+   - Polls both `http://127.0.0.1:8000/health` and `http://127.0.0.1:8501/_stcore/health` for HTTP `200` (prints `docker compose ps` and `docker compose logs` on failure).
+   - Always tears containers down (`if: always(): docker compose down`).
+
+---
+
 ## Key Dataset Facts
 
 - **Dataset:** UCI AI4I 2020 (`data/ai4i2020.csv`) — `10,000` rows, `14` columns, `0` missing values, `0` duplicates, loaded with `encoding="utf-8-sig"` to strip the UTF-8 BOM.
@@ -161,6 +196,9 @@ Held-out test set (`n = 2,000`, `68` actual failures, no-skill PR-AUC baseline =
 
 ```text
 industrial-pdm-ml/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # GitHub Actions CI (lint, pytest, Docker smoke test)
 ├── .streamlit/
 │   └── config.toml                # Pure-black obsidian Streamlit theme
 ├── api/
@@ -198,6 +236,8 @@ industrial-pdm-ml/
 ├── features.py                    # Shared add_physics_features() transformer & schemas
 ├── requirements.api.txt           # Pinned API & ML serving dependencies
 ├── requirements.ui.txt            # Pinned lightweight UI dependencies
+├── tests/
+│   └── test_api.py                # Unit & FastAPI integration tests (pytest)
 ├── train.py                       # Phase 2 CV training, threshold tuning & artifact export
 └── README.md
 ```

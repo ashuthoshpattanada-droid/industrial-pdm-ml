@@ -328,43 +328,41 @@ def page_overview() -> None:
 
     st.space("small")
     left, right = st.columns([1.55, 1], gap="medium")
-    with left:
-        with st.container(border=True):
-            names = list(PHASE1_MODELS) + ["Phase 2 · RF + physics"]
-            vals = [v["pr_auc"] for v in PHASE1_MODELS.values()] + [summary["pr_auc"]]
-            colors = ["#374151", "#4B5563", "#6B7280", CYAN]
-            fig = go.Figure(go.Bar(
-                x=vals, y=names, orientation="h", marker={"color": colors, "line": {"width": 0}},
-                text=[f"{v:.4f}" for v in vals], textposition="outside",
-                textfont={"family": MONO, "color": TEXT, "size": 12},
-                hovertemplate="%{y}<br>PR-AUC %{x:.4f}<extra></extra>",
-            ))
-            fig.add_vline(x=summary["test_positive_rate"], line_dash="dot", line_color="#4B5563",
-                          annotation_text="no-skill 0.034", annotation_position="top right",
-                          annotation_font={"family": MONO, "size": 10, "color": MUTED})
-            dark_layout(fig, 300, "Model Journey — Test PR-AUC")
-            fig.update_xaxes(range=[0, 1.0])
-            st.plotly_chart(fig, config=PLOTLY_CFG)
-    with right:
-        with st.container(border=True):
-            fi = summary.get("feature_importances", [])
-            derived = {"temp_diff", "power_W", "wear_x_torque"}
-            d_sum = sum(f["importance"] for f in fi if f["feature"] in derived)
-            labels = [f["feature"] for f in fi if f["feature"] in derived] + ["Raw sensors + Type"]
-            values = [f["importance"] for f in fi if f["feature"] in derived] + [1 - d_sum]
-            fig = go.Figure(go.Pie(
-                labels=labels, values=values, hole=0.68, sort=False,
-                marker={"colors": [CYAN, VIOLET, AMBER, "#1F2937"], "line": {"color": "#000", "width": 2}},
-                textinfo="none", hovertemplate="%{label}<br>%{value:.4f}<extra></extra>",
-            ))
-            fig.add_annotation(text=f"<b>{d_sum:.1%}</b>", showarrow=False, y=0.55,
-                               font={"family": MONO, "size": 26, "color": TEXT})
-            fig.add_annotation(text="physics share", showarrow=False, y=0.40,
-                               font={"family": SANS, "size": 12, "color": MUTED})
-            dark_layout(fig, 300, "Physics Feature Importance")
-            fig.update_layout(legend={"font": {"family": MONO, "size": 10, "color": "#D1D5DB"},
-                                      "orientation": "h", "y": -0.05})
-            st.plotly_chart(fig, config=PLOTLY_CFG)
+    with left, st.container(border=True):
+        names = list(PHASE1_MODELS) + ["Phase 2 · RF + physics"]
+        vals = [v["pr_auc"] for v in PHASE1_MODELS.values()] + [summary["pr_auc"]]
+        colors = ["#374151", "#4B5563", "#6B7280", CYAN]
+        fig = go.Figure(go.Bar(
+            x=vals, y=names, orientation="h", marker={"color": colors, "line": {"width": 0}},
+            text=[f"{v:.4f}" for v in vals], textposition="outside",
+            textfont={"family": MONO, "color": TEXT, "size": 12},
+            hovertemplate="%{y}<br>PR-AUC %{x:.4f}<extra></extra>",
+        ))
+        fig.add_vline(x=summary["test_positive_rate"], line_dash="dot", line_color="#4B5563",
+                      annotation_text="no-skill 0.034", annotation_position="top right",
+                      annotation_font={"family": MONO, "size": 10, "color": MUTED})
+        dark_layout(fig, 300, "Model Journey — Test PR-AUC")
+        fig.update_xaxes(range=[0, 1.0])
+        st.plotly_chart(fig, config=PLOTLY_CFG)
+    with right, st.container(border=True):
+        fi = summary.get("feature_importances", [])
+        derived = {"temp_diff", "power_W", "wear_x_torque"}
+        d_sum = sum(f["importance"] for f in fi if f["feature"] in derived)
+        labels = [f["feature"] for f in fi if f["feature"] in derived] + ["Raw sensors + Type"]
+        values = [f["importance"] for f in fi if f["feature"] in derived] + [1 - d_sum]
+        fig = go.Figure(go.Pie(
+            labels=labels, values=values, hole=0.68, sort=False,
+            marker={"colors": [CYAN, VIOLET, AMBER, "#1F2937"], "line": {"color": "#000", "width": 2}},
+            textinfo="none", hovertemplate="%{label}<br>%{value:.4f}<extra></extra>",
+        ))
+        fig.add_annotation(text=f"<b>{d_sum:.1%}</b>", showarrow=False, y=0.55,
+                           font={"family": MONO, "size": 26, "color": TEXT})
+        fig.add_annotation(text="physics share", showarrow=False, y=0.40,
+                           font={"family": SANS, "size": 12, "color": MUTED})
+        dark_layout(fig, 300, "Physics Feature Importance")
+        fig.update_layout(legend={"font": {"family": MONO, "size": 10, "color": "#D1D5DB"},
+                                  "orientation": "h", "y": -0.05})
+        st.plotly_chart(fig, config=PLOTLY_CFG)
 
     section("Phase 1 vs. Phase 2", "held-out test set · n = 2,000 · 68 failures")
     rows = [
