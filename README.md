@@ -1,6 +1,6 @@
 # Industrial Predictive Maintenance (AI4I 2020)
 
-An end-to-end machine learning system that predicts industrial machine failures in advance from live sensor telemetry — built with leak-free validation, physics-based feature engineering, a **FastAPI** inference service, and a pure-black **Streamlit** monitoring dashboard.
+An end-to-end, **Dockerized** machine learning system that predicts industrial machine failures in advance from live sensor telemetry — built with leak-free validation, physics-based feature engineering, and **two slim, split Docker containers** (**FastAPI** inference backend + pure-black **Streamlit** dashboard) orchestrated with Docker Compose.
 
 ---
 
@@ -10,16 +10,79 @@ Unplanned equipment downtime in manufacturing is expensive, disruptive, and unsa
 
 1. **Severe Class Imbalance:** Only **`3.39%`** of operating cycles result in failure (`339` failures vs. `9,661` normal runs in AI4I 2020 — a **`28.5:1`** ratio). Standard classifiers optimized for accuracy miss critical failures or flood operators with false alarms.
 2. **Nonlinear Physical Failure Modes:** Machine breakdowns arise from combined physical stress — insufficient heat dissipation, out-of-range mechanical power, and excessive tool-wear strain — which raw linear models struggle to separate (`LogisticRegression` baseline PR-AUC: **`0.3818`**).
-3. **Data Leakage & Deployment Gaps:** Industrial datasets often include post-failure diagnostic flags (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`) and identifiers (`UDI`, `Product ID`) that leak the target if left in training, and models left inside notebooks cannot be used by operators in real time.
+3. **Data Leakage & Deployment Gaps:** Industrial datasets often include post-failure diagnostic flags (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`) and identifiers (`UDI`, `Product ID`) that leak the target if left in training, and models left inside notebooks are fragile to reproduce or deploy for real-time operators.
 
 ## Solution
 
-This project solves all three challenges with a production-structured predictive maintenance pipeline:
+This project solves all three challenges with a **reproducible, Dockerized predictive maintenance stack**:
 
 - **Leak-Free Training Pipeline ([train.py](train.py), [features.py](features.py)):** Drops all IDs and failure-mode flags, splits **80/20 stratified** (`random_state=42`) *before* any preprocessing, and optimizes for **PR-AUC (`average_precision`)** instead of accuracy.
-- **Physics Feature Engineering:** Embeds three domain-informed features directly inside the scikit-learn `Pipeline` (`temp_diff`, `power_W`, `wear_x_torque`), which together account for **`38.0%`** of total Random Forest importance and drove a **`+0.0537` PR-AUC gain** (`0.8085` → **`0.8622`**) while cutting false alarms by **`92%`** (`51` → **`4`** false positives at equal recall).
+- **Physics Feature Engineering:** Embeds three domain-informed features directly inside the scikit-learn `Pipeline` (`temp_diff`, `power_W`, `wear_x_torque`), accounting for **`38.0%`** of total Random Forest importance, lifting PR-AUC from **`0.8085` → `0.8622` (`+0.0537`)**, and cutting false alarms by **`92%`** (`51` → **`4`** false positives at equal recall).
 - **CV-Driven Model & Threshold Selection:** Uses 5-fold `StratifiedKFold` CV (`0.8877 ± 0.0258` for `RandomForest (n=200, balanced)`) and tunes the decision threshold (`0.55` max-F1 default, `0.57` for higher precision) strictly on out-of-fold training probabilities.
-- **Decoupled Real-Time Serving ([api/main.py](api/main.py), [ui/app.py](ui/app.py)):** Serves predictions via a validated **FastAPI** backend (`/health`, `/metadata`, `/predict`) and surfaces both full diagnostic curves and live failure-risk telemetry (with an adjustable threshold slider, preset risk scenarios, radial gauge, and physics stress bars) in a sleek **Streamlit** UI.
+- **Containerized Split Architecture ([Dockerfile.api](Dockerfile.api), [Dockerfile.ui](Dockerfile.ui), [docker-compose.yml](docker-compose.yml)):** Deploys **FastAPI** (`pdm-api`) and **Streamlit** (`pdm-ui`) as two isolated, non-root containers with pinned requirements ([requirements.api.txt](requirements.api.txt), [requirements.ui.txt](requirements.ui.txt)), CI/CD layer caching, Python `urllib` healthchecks, and **much smaller images & build contexts** — runnable anywhere with a single `docker compose up --build -d`.
+
+---
+
+## Docker Architecture
+
+The application is split into **two isolated, single-responsibility containers** orchestrated by Docker Compose — the UI never loads the ML model or its dependencies.
+
+```mermaid
+flowchart LR
+    User([Browser / Client]) -->|":8501"| UI["pdm-ui<br/>(Streamlit · python:3.11-slim)<br/>non-root appuser"]
+    User -->|":8000"| API["pdm-api<br/>(FastAPI · python:3.12-slim)<br/>non-root appuser"]
+    UI -->|"POST /predict · GET /health, /metadata<br/>API_URL=http://api:8000"| API
+    API -.->|"loads at startup"| Model["models/best_pipeline.joblib<br/>models/metadata.json"]
+    UI -.->|"reads static assets"| Assets["models/evaluation_summary.json<br/>models/plots/*.png"]
+```
+
+### Design Highlights
+
+- **Split images (strict decoupling):** `pdm-api` carries only inference dependencies (`fastapi`, `scikit-learn`, `xgboost`, `joblib`). `pdm-ui` carries only dashboard dependencies (`streamlit`, `plotly`, `requests`, `pandas`).
+- **CI/CD layer caching:** Both Dockerfiles copy and install `requirements.*.txt` *before* copying source code or model files, so code edits rebuild in seconds using cached dependency layers.
+- **Security & health:** Both containers run as non-root `appuser`, use `PYTHONDONTWRITEBYTECODE=1` / `PYTHONUNBUFFERED=1`, include Python `urllib` `HEALTHCHECK` probes (no `curl` installed), and restart with `restart: unless-stopped`.
+- **Pinned reproducibility:** All dependencies in [requirements.api.txt](requirements.api.txt) and [requirements.ui.txt](requirements.ui.txt) are strictly pinned to the exact versions tested in the containers.
+
+### Image Size Optimization
+
+| Metric | Before | After | Reduction / Note |
+| :--- | :---: | :---: | :--- |
+| **`pdm-api` (unpacked)** | `1.90 GB` *(python:3.11-slim)* | **`1.33 GB`** *(python:3.12-slim)* | **`−570 MB` (`−30%`)** — also fixed `scikit-learn==1.10.0` compatibility |
+| **`pdm-api` (compressed)** | `642 MB` | **`439 MB`** | **`−203 MB` (`−32%`)** faster CI/CD pull & push |
+| **`pdm-ui` (unpacked / compressed)** | Bundled w/ ML stack (`1.33 GB`) | **`942 MB` / `208 MB`** | **`−231 MB` (`−53%` compressed)** vs. API image — no ML libs or model |
+| **Build context (`.dockerignore`)** | **`1.2 GB`** *(`.venv/` + repo)* | **`6.24 MB` (API) / `761 KB` (UI)** | **`>99%` smaller** build context sent to Docker daemon |
+
+> **Why `python:3.12-slim` for `pdm-api`?** The trained pipeline (`models/best_pipeline.joblib`) was serialized with `scikit-learn==1.10.0` and `numpy==2.6.0` (which require Python `>=3.12`). Under `python:3.11-slim`, pip downgraded to `scikit-learn 1.9.1` and failed to unpickle `Tree.__cinit__()`. Moving `Dockerfile.api` to `python:3.12-slim` fixed startup cleanly **and** shrank the API image by `30%`.
+
+---
+
+## Running with Docker (Recommended)
+
+Build and start both containers in one command:
+
+```bash
+docker compose up --build -d
+```
+
+- **Streamlit Dashboard:** http://localhost:8501
+- **FastAPI Docs (Swagger):** http://localhost:8000/docs
+- **Health Check:** http://localhost:8000/health
+
+Useful Docker Compose commands:
+
+```bash
+# Check container health & ports
+docker compose ps
+
+# Inspect image sizes
+docker images | grep industrial-pdm-ml
+
+# Stream live logs
+docker compose logs -f
+
+# Stop and remove containers
+docker compose down
+```
 
 ---
 
@@ -137,69 +200,6 @@ industrial-pdm-ml/
 ├── requirements.ui.txt            # Pinned lightweight UI dependencies
 ├── train.py                       # Phase 2 CV training, threshold tuning & artifact export
 └── README.md
-```
-
----
-
-## Docker Architecture
-
-The application is split into **two isolated, single-responsibility containers** orchestrated by Docker Compose — the UI never loads the ML model or its dependencies.
-
-```mermaid
-flowchart LR
-    User([Browser / Client]) -->|":8501"| UI["pdm-ui<br/>(Streamlit · python:3.11-slim)<br/>non-root appuser"]
-    User -->|":8000"| API["pdm-api<br/>(FastAPI · python:3.12-slim)<br/>non-root appuser"]
-    UI -->|"POST /predict · GET /health, /metadata<br/>API_URL=http://api:8000"| API
-    API -.->|"loads at startup"| Model["models/best_pipeline.joblib<br/>models/metadata.json"]
-    UI -.->|"reads static assets"| Assets["models/evaluation_summary.json<br/>models/plots/*.png"]
-```
-
-### Design Highlights
-
-- **Split images (strict decoupling):** `pdm-api` carries only inference dependencies (`fastapi`, `scikit-learn`, `xgboost`, `joblib`). `pdm-ui` carries only dashboard dependencies (`streamlit`, `plotly`, `requests`, `pandas`).
-- **CI/CD layer caching:** Both Dockerfiles copy and install `requirements.*.txt` *before* copying source code or model files, so code edits rebuild in seconds using cached dependency layers.
-- **Security & health:** Both containers run as non-root `appuser`, use `PYTHONDONTWRITEBYTECODE=1` / `PYTHONUNBUFFERED=1`, include Python `urllib` `HEALTHCHECK` probes (no `curl` installed), and restart with `restart: unless-stopped`.
-- **Pinned reproducibility:** All dependencies in [requirements.api.txt](requirements.api.txt) and [requirements.ui.txt](requirements.ui.txt) are strictly pinned to the exact versions tested in the containers.
-
-### Image Size Optimization
-
-| Metric | Before | After | Reduction / Note |
-| :--- | :---: | :---: | :--- |
-| **`pdm-api` (unpacked)** | `1.90 GB` *(python:3.11-slim)* | **`1.33 GB`** *(python:3.12-slim)* | **`−570 MB` (`−30%`)** — also fixed `scikit-learn==1.10.0` compatibility |
-| **`pdm-api` (compressed)** | `642 MB` | **`439 MB`** | **`−203 MB` (`−32%`)** faster CI/CD pull & push |
-| **`pdm-ui` (unpacked / compressed)** | Bundled w/ ML stack (`1.33 GB`) | **`942 MB` / `208 MB`** | **`−231 MB` (`−53%` compressed)** vs. API image — no ML libs or model |
-| **Build context (`.dockerignore`)** | **`1.2 GB`** *(`.venv/` + repo)* | **`6.24 MB` (API) / `761 KB` (UI)** | **`>99%` smaller** build context sent to Docker daemon |
-
-> **Why `python:3.12-slim` for `pdm-api`?** The trained pipeline (`models/best_pipeline.joblib`) was serialized with `scikit-learn==1.10.0` and `numpy==2.6.0` (which require Python `>=3.12`). Under `python:3.11-slim`, pip downgraded to `scikit-learn 1.9.1` and failed to unpickle `Tree.__cinit__()`. Moving `Dockerfile.api` to `python:3.12-slim` fixed startup cleanly **and** shrank the API image by `30%`.
-
----
-
-## Running with Docker (Recommended)
-
-Build and start both containers in one command:
-
-```bash
-docker compose up --build -d
-```
-
-- **Streamlit Dashboard:** http://localhost:8501
-- **FastAPI Docs (Swagger):** http://localhost:8000/docs
-- **Health Check:** http://localhost:8000/health
-
-Useful Docker Compose commands:
-
-```bash
-# Check container health & ports
-docker compose ps
-
-# Inspect image sizes
-docker images | grep industrial-pdm-ml
-
-# Stream live logs
-docker compose logs -f
-
-# Stop and remove containers
-docker compose down
 ```
 
 ---
